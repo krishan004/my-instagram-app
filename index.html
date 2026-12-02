@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Instagram</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="app">
+
+    <!-- AUTH SECTION -->
+    <section id="authScreen" class="auth-screen">
+      <div class="auth-box">
+        <h1 class="logo">My Instagram</h1>
+        <p class="subtitle">Share your moments with the world.</p>
+
+        <div id="loginForm">
+          <input id="loginUsername" type="text" placeholder="Username">
+          <input id="loginPassword" type="password" placeholder="Password">
+          <button id="loginBtn" class="primary-btn">Log In</button>
+
+          <p class="switch-text">
+            Don't have an account?
+            <a href="#" id="showSignup">Sign Up</a>
+          </p>
+        </div>
+
+        <div id="signupForm" class="hidden">
+          <input id="signupName" type="text" placeholder="Full Name">
+          <input id="signupUsername" type="text" placeholder="Create Username">
+          <input id="signupPassword" type="password" placeholder="Create Password">
+          <button id="signupBtn" class="primary-btn">Create Account</button>
+
+          <p class="switch-text">
+            Already have an account?
+            <a href="#" id="showLogin">Log In</a>
+          </p>
+        </div>
+
+        <p id="authMessage" class="message"></p>
+      </div>
+    </section>
+
+    <!-- MAIN APP -->
+    <section id="mainApp" class="hidden">
+
+      <header class="topbar">
+        <h2 class="logo">My Instagram</h2>
+        <button id="logoutBtn" class="logout-btn">Logout</button>
+      </header>
+
+      <nav class="navigation">
+        <button data-page="home">🏠 Home</button>
+        <button data-page="create">➕ Create</button>
+        <button data-page="profile">👤 Profile</button>
+      </nav>
+
+      <!-- HOME PAGE -->
+      <main id="homePage" class="page">
+        <div class="stories">
+          <div class="story">
+            <div class="story-circle">📸</div>
+            <span>Your Story</span>
+          </div>
+        </div>
+
+        <h3 class="section-title">Your Feed</h3>
+        <div id="feed"></div>
+      </main>
+
+      <!-- CREATE PAGE -->
+      <main id="createPage" class="page hidden">
+        <div class="panel">
+          <h2>Create Post</h2>
+          <textarea id="postCaption" placeholder="Write a caption..."></textarea>
+
+          <label class="upload-label" for="postImage">
+            📷 Select Photo
+          </label>
+
+          <input id="postImage" type="file" accept="image/*">
+
+          <img id="imagePreview" class="image-preview hidden" alt="Preview">
+
+          <button id="publishBtn" class="primary-btn">
+            Share Post
+          </button>
+
+          <p id="postMessage" class="message"></p>
+        </div>
+      </main>
+
+      <!-- PROFILE PAGE -->
+      <main id="profilePage" class="page hidden">
+        <div class="profile-card">
+          <div class="profile-avatar">👤</div>
+          <h2 id="profileName"></h2>
+          <p id="profileUsername"></p>
+
+          <div class="stats">
+            <div>
+              <strong id="postCount">0</strong>
+              <span>Posts</span>
+            </div>
+            <div>
+              <strong>0</strong>
+              <span>Followers</span>
+            </div>
+            <div>
+              <strong>0</strong>
+              <span>Following</span>
+            </div>
+          </div>
+        </div>
+
+        <h3 class="section-title">My Posts</h3>
+        <div id="myPosts" class="profile-grid"></div>
+      </main>
+
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
