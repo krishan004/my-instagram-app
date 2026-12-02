@@ -1,597 +1,287 @@
-// ==================================
-// MY INSTAGRAM 2.0
-// Complete JavaScript
-// ==================================
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 
-const USERS_KEY = "myInstaUsers";
-const POSTS_KEY = "myInstaPosts";
-const CURRENT_KEY = "myInstaCurrentUser";
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  signOut,
+  onAuthStateChanged,
+  updateProfile
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
 
-// GET SAVED DATA
+import {
+  getFirestore,
+  doc,
+  setDoc,
+  collection,
+  addDoc,
+  getDocs,
+  query,
+  orderBy,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
 
-function getData(key, fallback) {
-  try {
-    const data = JSON.parse(localStorage.getItem(key));
-    return data === null ? fallback : data;
-  } catch (error) {
-    return fallback;
-  }
-}
+// FIREBASE CONFIG
+const firebaseConfig = {
+  apiKey: "AIzaSyAwULFUW3jbUMVsxIOhDh-CjTW84bGzC-s",
+  authDomain: "instagram-pro-23f96.firebaseapp.com",
+  projectId: "instagram-pro-23f96",
+  storageBucket: "instagram-pro-23f96.firebasestorage.app",
+  messagingSenderId: "308640573942",
+  appId: "1:308640573942:web:1646fe9fbe60910c48ffd7",
+  measurementId: "G-2DZD7T5CT4"
+};
 
-let users = getData(USERS_KEY, []);
-let posts = getData(POSTS_KEY, []);
-let currentUser = getData(CURRENT_KEY, null);
-let selectedImage = "";
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-// SAVE DATA
+// HTML ELEMENTS
+const $ = (id) => document.getElementById(id);
 
-function saveUsers() {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
+const authSection = $("authSection");
+const appSection = $("appSection");
+const authMessage = $("authMessage");
+const postMessage = $("postMessage");
 
-function savePosts() {
-  localStorage.setItem(POSTS_KEY, JSON.stringify(posts));
-}
+let currentUser = null;
 
-function saveCurrentUser() {
-  localStorage.setItem(CURRENT_KEY, JSON.stringify(currentUser));
-}
+// SIGN UP
+$("signupBtn").addEventListener("click", async () => {
+  const name = $("signupName").value.trim();
+  const username = $("signupUsername").value.trim();
+  const email = $("signupEmail").value.trim();
+  const password = $("signupPassword").value;
 
-// ELEMENTS
-
-const authScreen = document.getElementById("authScreen");
-const mainApp = document.getElementById("mainApp");
-
-const loginForm = document.getElementById("loginForm");
-const signupForm = document.getElementById("signupForm");
-
-const authMessage = document.getElementById("authMessage");
-const postMessage = document.getElementById("postMessage");
-
-const feed = document.getElementById("feed");
-const myPosts = document.getElementById("myPosts");
-
-// SAFE TEXT
-
-function addText(parent, tag, className, value) {
-  const element = document.createElement(tag);
-  element.className = className;
-  element.textContent = value;
-  parent.appendChild(element);
-  return element;
-}
-
-// SHOW LOGIN
-
-function showLogin() {
-  loginForm.classList.remove("hidden");
-  signupForm.classList.add("hidden");
-  authMessage.textContent = "";
-}
-
-// SHOW SIGNUP
-
-function showSignup() {
-  signupForm.classList.remove("hidden");
-  loginForm.classList.add("hidden");
-  authMessage.textContent = "";
-}
-
-// SIGNUP
-
-document.getElementById("showSignup").addEventListener("click", function(e) {
-  e.preventDefault();
-  showSignup();
-});
-
-document.getElementById("showLogin").addEventListener("click", function(e) {
-  e.preventDefault();
-  showLogin();
-});
-
-document.getElementById("signupBtn").addEventListener("click", function() {
-
-  const name = document.getElementById("signupName").value.trim();
-  const username = document.getElementById("signupUsername").value.trim().toLowerCase();
-  const password = document.getElementById("signupPassword").value;
-
-  if (!name || !username || !password) {
-    authMessage.textContent = "Please fill all fields.";
-    return;
-  }
-
-  if (!/^[a-z0-9_.]{3,20}$/.test(username)) {
-    authMessage.textContent = "Username must be 3-20 characters. Use letters, numbers, _ or .";
+  if (!name || !username || !email || !password) {
+    authMessage.textContent = "सभी जानकारी भरो।";
     return;
   }
 
   if (password.length < 6) {
-    authMessage.textContent = "Password must be at least 6 characters.";
+    authMessage.textContent = "पासवर्ड कम से कम 6 अक्षर का होना चाहिए।";
     return;
   }
 
-  const exists = users.some(user => user.username === username);
+  try {
+    authMessage.textContent = "Account बनाया जा रहा है...";
 
-  if (exists) {
-    authMessage.textContent = "Username already exists.";
-    return;
+    const result = await createUserWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
+
+    await updateProfile(result.user, {
+      displayName: name
+    });
+
+    await setDoc(doc(db, "users", result.user.uid), {
+      uid: result.user.uid,
+      name: name,
+      username: username,
+      email: email,
+      createdAt: serverTimestamp()
+    });
+
+    authMessage.textContent = "Account सफलतापूर्वक बन गया!";
+  } catch (error) {
+    authMessage.textContent = getErrorMessage(error);
   }
-
-  const newUser = {
-    id: Date.now().toString(),
-    name: name,
-    username: username,
-    password: password
-  };
-
-  users.push(newUser);
-  saveUsers();
-
-  currentUser = {
-    id: newUser.id,
-    name: newUser.name,
-    username: newUser.username
-  };
-
-  saveCurrentUser();
-
-  document.getElementById("signupName").value = "";
-  document.getElementById("signupUsername").value = "";
-  document.getElementById("signupPassword").value = "";
-
-  openApp();
 });
 
 // LOGIN
+$("loginBtn").addEventListener("click", async () => {
+  const email = $("loginEmail").value.trim();
+  const password = $("loginPassword").value;
 
-document.getElementById("loginBtn").addEventListener("click", function() {
-
-  const username = document.getElementById("loginUsername").value.trim().toLowerCase();
-  const password = document.getElementById("loginPassword").value;
-
-  if (!username || !password) {
-    authMessage.textContent = "Enter username and password.";
+  if (!email || !password) {
+    authMessage.textContent = "Email और password भरो।";
     return;
   }
-
-  const user = users.find(
-    u => u.username === username && u.password === password
-  );
-
-  if (!user) {
-    authMessage.textContent = "Incorrect username or password.";
-    return;
-  }
-
-  currentUser = {
-    id: user.id,
-    name: user.name,
-    username: user.username
-  };
-
-  saveCurrentUser();
-
-  document.getElementById("loginUsername").value = "";
-  document.getElementById("loginPassword").value = "";
-
-  openApp();
-});
-
-// OPEN APPLICATION
-
-function openApp() {
-
-  authScreen.classList.add("hidden");
-  mainApp.classList.remove("hidden");
-
-  showPage("home");
-  renderFeed();
-  renderProfile();
-}
-
-// LOGOUT
-
-document.getElementById("logoutBtn").addEventListener("click", function() {
-
-  currentUser = null;
-  localStorage.removeItem(CURRENT_KEY);
-
-  mainApp.classList.add("hidden");
-  authScreen.classList.remove("hidden");
-
-  showLogin();
-});
-
-// NAVIGATION
-
-document.querySelectorAll(".navigation button").forEach(button => {
-
-  button.addEventListener("click", function() {
-    showPage(button.dataset.page);
-  });
-
-});
-
-function showPage(page) {
-
-  document.querySelectorAll(".page").forEach(section => {
-    section.classList.add("hidden");
-  });
-
-  document.getElementById(page + "Page").classList.remove("hidden");
-
-  if (page === "home") renderFeed();
-  if (page === "profile") renderProfile();
-}
-
-// IMAGE PREVIEW
-
-document.getElementById("postImage").addEventListener("change", function(e) {
-
-  const file = e.target.files[0];
-
-  selectedImage = "";
-
-  if (!file) {
-    document.getElementById("imagePreview").classList.add("hidden");
-    return;
-  }
-
-  if (!file.type.startsWith("image/")) {
-    postMessage.textContent = "Please select an image.";
-    e.target.value = "";
-    return;
-  }
-
-  if (file.size > 10 * 1024 * 1024) {
-    postMessage.textContent = "Image must be smaller than 10 MB.";
-    e.target.value = "";
-    return;
-  }
-
-  const preview = document.getElementById("imagePreview");
-
-  selectedImage = URL.createObjectURL(file);
-  preview.src = selectedImage;
-  preview.classList.remove("hidden");
-
-  postMessage.textContent = "";
-});
-
-// COMPRESS IMAGE
-
-function compressImage(file) {
-
-  return new Promise((resolve, reject) => {
-
-    const reader = new FileReader();
-
-    reader.onload = function(event) {
-
-      const image = new Image();
-
-      image.onload = function() {
-
-        const canvas = document.createElement("canvas");
-
-        const maxWidth = 1000;
-        const scale = Math.min(1, maxWidth / image.width);
-
-        canvas.width = Math.round(image.width * scale);
-        canvas.height = Math.round(image.height * scale);
-
-        const context = canvas.getContext("2d");
-
-        context.drawImage(
-          image,
-          0,
-          0,
-          canvas.width,
-          canvas.height
-        );
-
-        resolve(canvas.toDataURL("image/jpeg", 0.75));
-      };
-
-      image.onerror = reject;
-      image.src = event.target.result;
-    };
-
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-
-  });
-}
-
-// CREATE POST
-
-document.getElementById("publishBtn").addEventListener("click", async function() {
-
-  const caption = document.getElementById("postCaption").value.trim();
-  const file = document.getElementById("postImage").files[0];
-
-  if (!file) {
-    postMessage.textContent = "Please select a photo first.";
-    return;
-  }
-
-  if (!currentUser) return;
-
-  const button = this;
-
-  button.disabled = true;
-  button.textContent = "Uploading...";
 
   try {
+    authMessage.textContent = "Login हो रहा है...";
 
-    const imageData = await compressImage(file);
+    await signInWithEmailAndPassword(auth, email, password);
 
-    const newPost = {
-      id: Date.now().toString() + Math.random().toString(16).slice(2),
-      userId: currentUser.id,
-      username: currentUser.username,
-      name: currentUser.name,
-      image: imageData,
-      caption: caption,
-      likes: [],
-      comments: [],
-      date: new Date().toISOString()
-    };
-
-    posts.unshift(newPost);
-    savePosts();
-
-    document.getElementById("postCaption").value = "";
-    document.getElementById("postImage").value = "";
-
-    const preview = document.getElementById("imagePreview");
-    preview.src = "";
-    preview.classList.add("hidden");
-
-    selectedImage = "";
-
-    postMessage.style.color = "green";
-    postMessage.textContent = "Post shared successfully!";
-
-    renderFeed();
-    renderProfile();
-    showPage("home");
-
+    authMessage.textContent = "Login सफल!";
   } catch (error) {
-
-    postMessage.style.color = "red";
-    postMessage.textContent = "Image upload failed. Please try again.";
-
-  } finally {
-
-    button.disabled = false;
-    button.textContent = "Share Post";
-
+    authMessage.textContent = getErrorMessage(error);
   }
 });
 
-// RENDER FEED
-
-function renderFeed() {
-
-  feed.innerHTML = "";
-
-  if (posts.length === 0) {
-    addText(feed, "p", "empty-message", "No posts yet. Create your first post!");
-    return;
+// LOGOUT
+$("logoutBtn").addEventListener("click", async () => {
+  try {
+    await signOut(auth);
+  } catch (error) {
+    alert(getErrorMessage(error));
   }
+});
 
-  posts.forEach(post => {
+// LOGIN STATUS
+onAuthStateChanged(auth, async (user) => {
+  currentUser = user;
 
-    const card = document.createElement("article");
-    card.className = "post";
+  if (user) {
+    authSection.hidden = true;
+    appSection.hidden = false;
+    $("logoutBtn").hidden = false;
 
-    // HEADER
+    await showProfile();
+    await loadPosts();
+    showPage("homePage");
+  } else {
+    authSection.hidden = false;
+    appSection.hidden = true;
+    $("logoutBtn").hidden = true;
+  }
+});
 
-    const header = document.createElement("div");
-    header.className = "post-header";
-
-    const avatar = document.createElement("div");
-    avatar.className = "post-avatar";
-    avatar.textContent = (post.name || post.username || "?").charAt(0).toUpperCase();
-
-    const name = document.createElement("strong");
-    name.textContent = post.username || "user";
-
-    header.append(avatar, name);
-    card.appendChild(header);
-
-    // IMAGE
-
-    const image = document.createElement("img");
-    image.className = "post-image";
-    image.src = post.image;
-    image.alt = "Post by " + (post.username || "user");
-
-    card.appendChild(image);
-
-    // ACTIONS
-
-    const actions = document.createElement("div");
-    actions.className = "post-actions";
-
-    const liked = Array.isArray(post.likes) &&
-      post.likes.includes(currentUser ? currentUser.id : "");
-
-    const likeButton = document.createElement("button");
-    likeButton.className = "action-btn like-btn" + (liked ? " liked" : "");
-    likeButton.textContent = liked ? "♥" : "♡";
-    likeButton.setAttribute("aria-label", "Like post");
-
-    const commentButton = document.createElement("button");
-    commentButton.className = "action-btn";
-    commentButton.textContent = "💬";
-    commentButton.setAttribute("aria-label", "Comment");
-
-    actions.append(likeButton, commentButton);
-    card.appendChild(actions);
-
-    // DETAILS
-
-    const details = document.createElement("div");
-    details.className = "post-details";
-
-    const likes = document.createElement("p");
-    likes.className = "likes";
-    likes.textContent = (post.likes || []).length + " likes";
-
-    details.appendChild(likes);
-
-    if (post.caption) {
-
-      const caption = document.createElement("p");
-      caption.className = "caption";
-
-      const captionName = document.createElement("strong");
-      captionName.textContent = (post.username || "user") + " ";
-
-      caption.append(captionName, document.createTextNode(post.caption));
-      details.appendChild(caption);
-    }
-
-    // COMMENTS
-
-    const commentList = document.createElement("div");
-    commentList.className = "comment-list";
-
-    (post.comments || []).forEach(comment => {
-
-      const item = document.createElement("p");
-      item.className = "comment-item";
-
-      const commentUser = document.createElement("strong");
-      commentUser.textContent = comment.username + " ";
-
-      item.append(commentUser, document.createTextNode(comment.text));
-
-      commentList.appendChild(item);
-    });
-
-    details.appendChild(commentList);
-
-    // COMMENT FORM
-
-    const commentForm = document.createElement("form");
-    commentForm.className = "comment-form";
-
-    const commentInput = document.createElement("input");
-    commentInput.type = "text";
-    commentInput.placeholder = "Add a comment...";
-    commentInput.maxLength = 300;
-
-    const sendButton = document.createElement("button");
-    sendButton.type = "submit";
-    sendButton.textContent = "Post";
-
-    commentForm.append(commentInput, sendButton);
-    details.appendChild(commentForm);
-
-    card.appendChild(details);
-
-    // LIKE FUNCTION
-
-    likeButton.addEventListener("click", function() {
-
-      if (!currentUser) return;
-
-      if (!Array.isArray(post.likes)) post.likes = [];
-
-      const index = post.likes.indexOf(currentUser.id);
-
-      if (index === -1) {
-        post.likes.push(currentUser.id);
-      } else {
-        post.likes.splice(index, 1);
-      }
-
-      savePosts();
-      renderFeed();
-    });
-
-    // COMMENT BUTTON
-
-    commentButton.addEventListener("click", function() {
-      commentInput.focus();
-    });
-
-    // COMMENT SUBMIT
-
-    commentForm.addEventListener("submit", function(e) {
-
-      e.preventDefault();
-
-      const text = commentInput.value.trim();
-
-      if (!text || !currentUser) return;
-
-      if (!Array.isArray(post.comments)) post.comments = [];
-
-      post.comments.push({
-        username: currentUser.username,
-        text: text
-      });
-
-      savePosts();
-      renderFeed();
-    });
-
-    feed.appendChild(card);
-
+// PAGE NAVIGATION
+function showPage(pageId) {
+  document.querySelectorAll(".page").forEach((page) => {
+    page.hidden = page.id !== pageId;
   });
 }
+
+$("homeTab").addEventListener("click", async () => {
+  showPage("homePage");
+  await loadPosts();
+});
+
+$("createTab").addEventListener("click", () => {
+  showPage("createPage");
+});
+
+$("profileTab").addEventListener("click", async () => {
+  showPage("profilePage");
+  await showProfile();
+});
 
 // PROFILE
-
-function renderProfile() {
-
+async function showProfile() {
   if (!currentUser) return;
 
-  document.getElementById("profileName").textContent = currentUser.name;
-  document.getElementById("profileUsername").textContent =
-    "@" + currentUser.username;
+  const profileInfo = $("profileInfo");
 
-  const ownPosts = posts.filter(post => post.userId === currentUser.id);
+  try {
+    const userDoc = await getDocs(
+      query(collection(db, "users"))
+    );
 
-  document.getElementById("postCount").textContent = ownPosts.length;
+    const myProfile = userDoc.docs.find(
+      (item) => item.id === currentUser.uid
+    );
 
-  myPosts.innerHTML = "";
+    const data = myProfile ? myProfile.data() : {};
 
-  if (ownPosts.length === 0) {
-    addText(myPosts, "p", "empty-message", "You haven't shared any posts yet.");
+    profileInfo.textContent =
+      "Name: " + (data.name || currentUser.displayName || "User") +
+      " | Username: @" + (data.username || "user") +
+      " | Email: " + currentUser.email;
+  } catch (error) {
+    profileInfo.textContent = "Profile लोड नहीं हुआ: " + error.message;
+  }
+}
+
+// CREATE TEXT POST
+$("publishBtn").addEventListener("click", async () => {
+  if (!currentUser) return;
+
+  const caption = $("postCaption").value.trim();
+
+  if (!caption) {
+    postMessage.textContent = "पहले कुछ लिखो।";
     return;
   }
 
-  ownPosts.forEach(post => {
+  try {
+    $("publishBtn").disabled = true;
+    postMessage.textContent = "Post हो रही है...";
 
-    const image = document.createElement("img");
+    await addDoc(collection(db, "posts"), {
+      uid: currentUser.uid,
+      name: currentUser.displayName || "User",
+      email: currentUser.email,
+      caption: caption,
+      createdAt: serverTimestamp()
+    });
 
-    image.src = post.image;
-    image.alt = "My post";
+    $("postCaption").value = "";
+    postMessage.textContent = "Post सफलतापूर्वक शेयर हो गई!";
+    await loadPosts();
+  } catch (error) {
+    postMessage.textContent = getErrorMessage(error);
+  } finally {
+    $("publishBtn").disabled = false;
+  }
+});
 
-    myPosts.appendChild(image);
+// LOAD POSTS
+async function loadPosts() {
+  const feed = $("feed");
+  const myPosts = $("myPosts");
 
-  });
+  feed.replaceChildren();
+  myPosts.replaceChildren();
+
+  try {
+    const postsQuery = query(
+      collection(db, "posts"),
+      orderBy("createdAt", "desc")
+    );
+
+    const snapshot = await getDocs(postsQuery);
+
+    if (snapshot.empty) {
+      feed.textContent = "अभी कोई पोस्ट नहीं है।";
+      myPosts.textContent = "आपकी कोई पोस्ट नहीं है।";
+      return;
+    }
+
+    let myPostCount = 0;
+
+    snapshot.forEach((postDoc) => {
+      const post = postDoc.data();
+
+      const card = document.createElement("article");
+      card.className = "post-card";
+
+      const heading = document.createElement("h3");
+      heading.textContent = post.name || "User";
+
+      const caption = document.createElement("p");
+      caption.textContent = post.caption || "";
+
+      card.append(heading, caption);
+      feed.appendChild(card);
+
+      if (post.uid === currentUser.uid) {
+        myPosts.appendChild(card.cloneNode(true));
+        myPostCount++;
+      }
+    });
+
+    if (myPostCount === 0) {
+      myPosts.textContent = "आपकी कोई पोस्ट नहीं है।";
+    }
+  } catch (error) {
+    feed.textContent = "Posts लोड नहीं हुईं: " + error.message;
+  }
 }
 
-// AUTO LOGIN
+// ERROR MESSAGES
+function getErrorMessage(error) {
+  const messages = {
+    "auth/email-already-in-use": "यह Email पहले से इस्तेमाल हो रही है।",
+    "auth/invalid-email": "Email सही नहीं है।",
+    "auth/weak-password": "पासवर्ड कमजोर है।",
+    "auth/invalid-credential": "Email या Password गलत है।",
+    "auth/network-request-failed": "Internet कनेक्शन चेक करो।",
+    "permission-denied": "Firestore Security Rules की अनुमति नहीं है।"
+  };
 
-if (
-  currentUser &&
-  currentUser.id &&
-  users.some(user => user.id === currentUser.id)
-) {
-
-  openApp();
-
-} else {
-
-  currentUser = null;
-  localStorage.removeItem(CURRENT_KEY);
-  showLogin();
-
+  return messages[error.code] || error.message;
 }
