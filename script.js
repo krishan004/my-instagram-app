@@ -1,4 +1,4 @@
-import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
 
 import {
   getAuth,
@@ -7,11 +7,12 @@ import {
   signOut,
   onAuthStateChanged,
   updateProfile
-} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 
 import {
   getFirestore,
   doc,
+  getDoc,
   setDoc,
   collection,
   addDoc,
@@ -19,7 +20,7 @@ import {
   query,
   orderBy,
   serverTimestamp
-} from "https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore.js";
+} from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 // FIREBASE CONFIG
 const firebaseConfig = {
@@ -32,17 +33,12 @@ const firebaseConfig = {
   measurementId: "G-2DZD7T5CT4"
 };
 
+// INITIALIZE FIREBASE
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
 
-// HTML ELEMENTS
 const $ = (id) => document.getElementById(id);
-
-const authSection = $("authSection");
-const appSection = $("appSection");
-const authMessage = $("authMessage");
-const postMessage = $("postMessage");
 
 let currentUser = null;
 
@@ -54,17 +50,19 @@ $("signupBtn").addEventListener("click", async () => {
   const password = $("signupPassword").value;
 
   if (!name || !username || !email || !password) {
-    authMessage.textContent = "सभी जानकारी भरो।";
+    $("authMessage").textContent = "सभी जानकारी भरो।";
     return;
   }
 
   if (password.length < 6) {
-    authMessage.textContent = "पासवर्ड कम से कम 6 अक्षर का होना चाहिए।";
+    $("authMessage").textContent =
+      "पासवर्ड कम से कम 6 अक्षर का होना चाहिए।";
     return;
   }
 
   try {
-    authMessage.textContent = "Account बनाया जा रहा है...";
+    $("signupBtn").disabled = true;
+    $("authMessage").textContent = "Account बनाया जा रहा है...";
 
     const result = await createUserWithEmailAndPassword(
       auth,
@@ -84,9 +82,11 @@ $("signupBtn").addEventListener("click", async () => {
       createdAt: serverTimestamp()
     });
 
-    authMessage.textContent = "Account सफलतापूर्वक बन गया!";
+    $("authMessage").textContent = "Account बन गया!";
   } catch (error) {
-    authMessage.textContent = getErrorMessage(error);
+    $("authMessage").textContent = getErrorMessage(error);
+  } finally {
+    $("signupBtn").disabled = false;
   }
 });
 
@@ -96,18 +96,21 @@ $("loginBtn").addEventListener("click", async () => {
   const password = $("loginPassword").value;
 
   if (!email || !password) {
-    authMessage.textContent = "Email और password भरो।";
+    $("authMessage").textContent = "Email और Password भरो।";
     return;
   }
 
   try {
-    authMessage.textContent = "Login हो रहा है...";
+    $("loginBtn").disabled = true;
+    $("authMessage").textContent = "Login हो रहा है...";
 
     await signInWithEmailAndPassword(auth, email, password);
 
-    authMessage.textContent = "Login सफल!";
+    $("authMessage").textContent = "Login सफल!";
   } catch (error) {
-    authMessage.textContent = getErrorMessage(error);
+    $("authMessage").textContent = getErrorMessage(error);
+  } finally {
+    $("loginBtn").disabled = false;
   }
 });
 
@@ -125,16 +128,16 @@ onAuthStateChanged(auth, async (user) => {
   currentUser = user;
 
   if (user) {
-    authSection.hidden = true;
-    appSection.hidden = false;
+    $("authSection").hidden = true;
+    $("appSection").hidden = false;
     $("logoutBtn").hidden = false;
 
     await showProfile();
     await loadPosts();
     showPage("homePage");
   } else {
-    authSection.hidden = false;
-    appSection.hidden = true;
+    $("authSection").hidden = false;
+    $("appSection").hidden = true;
     $("logoutBtn").hidden = true;
   }
 });
@@ -158,31 +161,29 @@ $("createTab").addEventListener("click", () => {
 $("profileTab").addEventListener("click", async () => {
   showPage("profilePage");
   await showProfile();
+  await loadPosts();
 });
 
-// PROFILE
+// LOAD MY PROFILE
 async function showProfile() {
   if (!currentUser) return;
 
-  const profileInfo = $("profileInfo");
-
   try {
-    const userDoc = await getDocs(
-      query(collection(db, "users"))
-    );
+    const profileRef = doc(db, "users", currentUser.uid);
+    const profileSnapshot = await getDoc(profileRef);
 
-    const myProfile = userDoc.docs.find(
-      (item) => item.id === currentUser.uid
-    );
+    if (profileSnapshot.exists()) {
+      const data = profileSnapshot.data();
 
-    const data = myProfile ? myProfile.data() : {};
-
-    profileInfo.textContent =
-      "Name: " + (data.name || currentUser.displayName || "User") +
-      " | Username: @" + (data.username || "user") +
-      " | Email: " + currentUser.email;
+      $("profileInfo").textContent =
+        "Name: " + (data.name || "User") +
+        " | Username: @" + (data.username || "user") +
+        " | Email: " + (data.email || currentUser.email);
+    } else {
+      $("profileInfo").textContent = "Profile नहीं मिली।";
+    }
   } catch (error) {
-    profileInfo.textContent = "Profile लोड नहीं हुआ: " + error.message;
+    $("profileInfo").textContent = getErrorMessage(error);
   }
 }
 
@@ -193,27 +194,27 @@ $("publishBtn").addEventListener("click", async () => {
   const caption = $("postCaption").value.trim();
 
   if (!caption) {
-    postMessage.textContent = "पहले कुछ लिखो।";
+    $("postMessage").textContent = "पहले कुछ लिखो।";
     return;
   }
 
   try {
     $("publishBtn").disabled = true;
-    postMessage.textContent = "Post हो रही है...";
+    $("postMessage").textContent = "Post हो रही है...";
 
     await addDoc(collection(db, "posts"), {
       uid: currentUser.uid,
       name: currentUser.displayName || "User",
-      email: currentUser.email,
       caption: caption,
       createdAt: serverTimestamp()
     });
 
     $("postCaption").value = "";
-    postMessage.textContent = "Post सफलतापूर्वक शेयर हो गई!";
+    $("postMessage").textContent = "Post सफलतापूर्वक शेयर हो गई!";
+
     await loadPosts();
   } catch (error) {
-    postMessage.textContent = getErrorMessage(error);
+    $("postMessage").textContent = getErrorMessage(error);
   } finally {
     $("publishBtn").disabled = false;
   }
@@ -221,6 +222,8 @@ $("publishBtn").addEventListener("click", async () => {
 
 // LOAD POSTS
 async function loadPosts() {
+  if (!currentUser) return;
+
   const feed = $("feed");
   const myPosts = $("myPosts");
 
@@ -268,7 +271,7 @@ async function loadPosts() {
       myPosts.textContent = "आपकी कोई पोस्ट नहीं है।";
     }
   } catch (error) {
-    feed.textContent = "Posts लोड नहीं हुईं: " + error.message;
+    feed.textContent = getErrorMessage(error);
   }
 }
 
@@ -277,11 +280,11 @@ function getErrorMessage(error) {
   const messages = {
     "auth/email-already-in-use": "यह Email पहले से इस्तेमाल हो रही है।",
     "auth/invalid-email": "Email सही नहीं है।",
-    "auth/weak-password": "पासवर्ड कमजोर है।",
+    "auth/weak-password": "पासवर्ड कम से कम 6 अक्षर का होना चाहिए।",
     "auth/invalid-credential": "Email या Password गलत है।",
     "auth/network-request-failed": "Internet कनेक्शन चेक करो।",
-    "permission-denied": "Firestore Security Rules की अनुमति नहीं है।"
+    "permission-denied": "Firestore Security Rules अनुमति नहीं दे रहे।"
   };
 
-  return messages[error.code] || error.message;
+  return messages[error.code] || error.message || "कुछ गलती हुई है।";
 }
