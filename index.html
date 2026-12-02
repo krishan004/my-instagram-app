@@ -1,127 +1,74 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>My Instagram</title>
+  <title>Instagram Pro</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-  <div id="app">
+  <header class="topbar">
+    <h1>Instagram Pro</h1>
+    <button id="logoutBtn" hidden>Logout</button>
+  </header>
 
-    <!-- AUTH SECTION -->
-    <section id="authScreen" class="auth-screen">
-      <div class="auth-box">
-        <h1 class="logo">My Instagram</h1>
-        <p class="subtitle">Share your moments with the world.</p>
+  <main>
+    <section id="authSection" class="auth-section">
+      <div class="auth-card">
+        <h2>Welcome to Instagram Pro</h2>
+        <p>अपना अकाउंट बनाओ या Login करो</p>
 
-        <div id="loginForm">
-          <input id="loginUsername" type="text" placeholder="Username">
+        <div class="auth-form">
+          <h3>Login</h3>
+          <input id="loginEmail" type="email" placeholder="Email address">
           <input id="loginPassword" type="password" placeholder="Password">
-          <button id="loginBtn" class="primary-btn">Log In</button>
-
-          <p class="switch-text">
-            Don't have an account?
-            <a href="#" id="showSignup">Sign Up</a>
-          </p>
+          <button id="loginBtn">Login</button>
         </div>
 
-        <div id="signupForm" class="hidden">
-          <input id="signupName" type="text" placeholder="Full Name">
-          <input id="signupUsername" type="text" placeholder="Create Username">
-          <input id="signupPassword" type="password" placeholder="Create Password">
-          <button id="signupBtn" class="primary-btn">Create Account</button>
+        <hr>
 
-          <p class="switch-text">
-            Already have an account?
-            <a href="#" id="showLogin">Log In</a>
-          </p>
+        <div class="auth-form">
+          <h3>Create Account</h3>
+          <input id="signupName" type="text" placeholder="Your name">
+          <input id="signupUsername" type="text" placeholder="Username">
+          <input id="signupEmail" type="email" placeholder="Email address">
+          <input id="signupPassword" type="password" placeholder="Create password">
+          <button id="signupBtn">Sign Up</button>
         </div>
 
-        <p id="authMessage" class="message"></p>
+        <p id="authMessage"></p>
       </div>
     </section>
 
-    <!-- MAIN APP -->
-    <section id="mainApp" class="hidden">
-
-      <header class="topbar">
-        <h2 class="logo">My Instagram</h2>
-        <button id="logoutBtn" class="logout-btn">Logout</button>
-      </header>
-
+    <section id="appSection" hidden>
       <nav class="navigation">
-        <button data-page="home">🏠 Home</button>
-        <button data-page="create">➕ Create</button>
-        <button data-page="profile">👤 Profile</button>
+        <button id="homeTab">Home</button>
+        <button id="createTab">Create Post</button>
+        <button id="profileTab">Profile</button>
       </nav>
 
-      <!-- HOME PAGE -->
-      <main id="homePage" class="page">
-        <div class="stories">
-          <div class="story">
-            <div class="story-circle">📸</div>
-            <span>Your Story</span>
-          </div>
-        </div>
-
-        <h3 class="section-title">Your Feed</h3>
+      <section id="homePage" class="page">
+        <h2>Home Feed</h2>
         <div id="feed"></div>
-      </main>
+      </section>
 
-      <!-- CREATE PAGE -->
-      <main id="createPage" class="page hidden">
-        <div class="panel">
-          <h2>Create Post</h2>
-          <textarea id="postCaption" placeholder="Write a caption..."></textarea>
+      <section id="createPage" class="page" hidden>
+        <h2>Create a Post</h2>
+        <textarea id="postCaption" placeholder="What's on your mind?"></textarea>
+        <button id="publishBtn">Publish Post</button>
+        <p id="postMessage"></p>
+      </section>
 
-          <label class="upload-label" for="postImage">
-            📷 Select Photo
-          </label>
-
-          <input id="postImage" type="file" accept="image/*">
-
-          <img id="imagePreview" class="image-preview hidden" alt="Preview">
-
-          <button id="publishBtn" class="primary-btn">
-            Share Post
-          </button>
-
-          <p id="postMessage" class="message"></p>
-        </div>
-      </main>
-
-      <!-- PROFILE PAGE -->
-      <main id="profilePage" class="page hidden">
-        <div class="profile-card">
-          <div class="profile-avatar">👤</div>
-          <h2 id="profileName"></h2>
-          <p id="profileUsername"></p>
-
-          <div class="stats">
-            <div>
-              <strong id="postCount">0</strong>
-              <span>Posts</span>
-            </div>
-            <div>
-              <strong>0</strong>
-              <span>Followers</span>
-            </div>
-            <div>
-              <strong>0</strong>
-              <span>Following</span>
-            </div>
-          </div>
-        </div>
-
-        <h3 class="section-title">My Posts</h3>
-        <div id="myPosts" class="profile-grid"></div>
-      </main>
-
+      <section id="profilePage" class="page" hidden>
+        <h2>My Profile</h2>
+        <div id="profileInfo"></div>
+        <h3>My Posts</h3>
+        <div id="myPosts"></div>
+      </section>
     </section>
-  </div>
+  </main>
 
-  <script src="script.js"></script>
+  <script type="module" src="script.js"></script>
 </body>
 </html>
